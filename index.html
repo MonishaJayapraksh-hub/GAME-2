@@ -51,10 +51,24 @@
     <footer class="hud-bottom">
       <p class="hint">Drag the <strong>optical tracer</strong> or <strong>boundary wheels</strong> around the grid (<kbd>WASD</kbd>/<kbd>Arrows</kbd>). Return to start or press <kbd>Space</kbd>/<kbd>C</kbd> to close. <kbd>R</kbd> Reset · <kbd>N</kbd> Next</p>
       <div class="controls">
+        <button id="btn-guide" type="button">How to Play</button>
         <button id="btn-reset" type="button">Reset Trace</button>
         <button id="btn-next" type="button" class="primary">Next Shape</button>
       </div>
     </footer>
+
+    <aside id="guide-panel" class="guide-panel" aria-label="Beginner gameplay guide">
+      <div class="guide-header">
+        <h2>How to Play</h2>
+        <button id="btn-guide-close" type="button" class="icon-btn" aria-label="Close guide">×</button>
+      </div>
+      <ol class="guide-steps">
+        <li><strong>Boundary Tracing:</strong> Start at the amber marker on the grid. Drag the <em>optical tracer lens</em>, the <em>PRISM</em> joint, or the <em>boundary wheels</em> along the glowing dashed outline.</li>
+        <li><strong>Close the Loop:</strong> Trace all the way back to the start ring (it auto-closes when nearby), or press <kbd>Space</kbd> / <kbd>C</kbd> to seal the boundary.</li>
+        <li><strong>Territory Measurement:</strong> As you close the shape, the Fresnel planimeter measures the enclosed area in <code>u²</code> and compares it with the required <strong>Target Area</strong>.</li>
+        <li><strong>Controls:</strong> Use <kbd>WASD</kbd> or <kbd>Arrows</kbd> for keyboard tracing (<kbd>Shift</kbd> for fine steps, <kbd>Alt</kbd> to move the <em>BEACON</em>). Press <kbd>R</kbd> to retry or <kbd>N</kbd> for the next level.</li>
+      </ol>
+    </aside>
   </div>
 
   <script type="module" src="src/main.js"></script>

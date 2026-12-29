@@ -259,6 +259,70 @@ button.primary:hover {
   background: #67e6fb;
 }
 
+.guide-panel {
+  position: fixed;
+  top: 86px;
+  right: 16px;
+  width: min(320px, calc(100vw - 32px));
+  padding: 14px 16px;
+  background: rgba(11, 20, 36, 0.94);
+  border: 1px solid rgba(56, 217, 245, 0.38);
+  border-radius: 12px;
+  backdrop-filter: blur(10px);
+  color: var(--text);
+  z-index: 20;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+}
+
+.guide-panel[hidden] {
+  display: none;
+}
+
+.guide-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.guide-header h2 {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.icon-btn {
+  padding: 2px 8px;
+  font-size: 1rem;
+  line-height: 1.2;
+  border-radius: 6px;
+}
+
+.guide-steps {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.guide-steps strong {
+  color: var(--text);
+}
+
+.guide-steps em {
+  color: var(--brass);
+  font-style: normal;
+}
+
+.guide-steps code {
+  color: var(--accent);
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 0.75rem;
+}
+
 @media (max-width: 720px) {
   .hud-top {
     top: 10px;

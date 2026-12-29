@@ -17,6 +17,9 @@ const hud = {
   wheel: document.getElementById('hud-wheel'),
   resetBtn: document.getElementById('btn-reset'),
   nextBtn: document.getElementById('btn-next'),
+  guideBtn: document.getElementById('btn-guide'),
+  guideCloseBtn: document.getElementById('btn-guide-close'),
+  guidePanel: document.getElementById('guide-panel'),
 };
 
 const state = {
@@ -159,6 +162,16 @@ window.addEventListener('resize', resizeCanvas);
 
 hud.resetBtn.addEventListener('click', resetTrace);
 hud.nextBtn.addEventListener('click', nextShape);
+if (hud.guideBtn && hud.guidePanel) {
+  hud.guideBtn.addEventListener('click', () => {
+    hud.guidePanel.hidden = !hud.guidePanel.hidden;
+  });
+}
+if (hud.guideCloseBtn && hud.guidePanel) {
+  hud.guideCloseBtn.addEventListener('click', () => {
+    hud.guidePanel.hidden = true;
+  });
+}
 
 attachInput(canvas, () => state, {
   onHover: (hovered) => {
