@@ -21,6 +21,9 @@ export function renderScene(ctx, width, height, state) {
   }
 
   drawTraceTrail(ctx, planimeter);
+  if (showFog) {
+    drawSeaFogAndRefraction(ctx, width, height, time);
+  }
   drawPlanimeter(ctx, planimeter, hovered);
 
   ctx.restore();
@@ -526,6 +529,57 @@ function drawTraceTrail(ctx, planimeter) {
     ctx.stroke();
     ctx.setLineDash([]);
   }
+  ctx.restore();
+}
+
+function drawSeaFogAndRefraction(ctx, width, height, time) {
+  ctx.save();
+
+  // Drifting translucent sea fog banks passing across the territory grid
+  const banks = [
+    { yFrac: 0.32, h: 150, speed: 0.028, alpha: 0.22, tint: '170, 205, 225' },
+    { yFrac: 0.52, h: 190, speed: -0.021, alpha: 0.26, tint: '150, 190, 215' },
+    { yFrac: 0.71, h: 160, speed: 0.034, alpha: 0.2, tint: '160, 198, 220' },
+  ];
+
+  for (let i = 0; i < banks.length; i++) {
+    const b = banks[i];
+    const span = width + 420;
+    const raw = (time * b.speed + i * 290) % span;
+    const bx = raw < 0 ? raw + span - 210 : raw - 210;
+    const by = height * b.yFrac + Math.sin(time * 0.0006 + i * 2) * 14;
+
+    const grad = ctx.createRadialGradient(bx, by, 20, bx, by, 260);
+    grad.addColorStop(0, `rgba(${b.tint}, ${b.alpha})`);
+    grad.addColorStop(0.55, `rgba(${b.tint}, ${b.alpha * 0.45})`);
+    grad.addColorStop(1, `rgba(${b.tint}, 0)`);
+
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(bx, by, 260, b.h * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Moving diagonal Fresnel refraction bands sweeping across the viewport
+  const bandCount = 3;
+  const cycle = width + height;
+  ctx.globalCompositeOperation = 'screen';
+  for (let i = 0; i < bandCount; i++) {
+    const pos = ((time * 0.045 + i * (cycle / bandCount)) % cycle) - height * 0.5;
+    const bandW = 70 + (i % 2) * 28;
+    const grad = ctx.createLinearGradient(pos, 0, pos + bandW, 0);
+    grad.addColorStop(0, 'rgba(110, 225, 255, 0)');
+    grad.addColorStop(0.5, 'rgba(140, 235, 255, 0.14)');
+    grad.addColorStop(1, 'rgba(110, 225, 255, 0)');
+
+    ctx.save();
+    ctx.translate(pos, height * 0.5);
+    ctx.rotate(-0.28);
+    ctx.fillStyle = grad;
+    ctx.fillRect(-bandW * 0.5, -height, bandW, height * 2);
+    ctx.restore();
+  }
+
   ctx.restore();
 }
 
