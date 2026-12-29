@@ -15,24 +15,46 @@ export function attachInput(canvas, getState, callbacks) {
   }
 
   function hitTest(pt, planimeter) {
-    if (Math.hypot(pt.x - planimeter.tracer.x, pt.y - planimeter.tracer.y) <= CONFIG.hit.tracerRadius) {
-      return 'tracer';
-    }
+    const candidates = [
+      {
+        id: 'tracer',
+        dist: Math.hypot(pt.x - planimeter.tracer.x, pt.y - planimeter.tracer.y),
+        radius: CONFIG.hit.tracerRadius,
+      },
+      {
+        id: 'pole',
+        dist: Math.hypot(pt.x - planimeter.pole.x, pt.y - planimeter.pole.y),
+        radius: CONFIG.hit.poleRadius,
+      },
+      {
+        id: 'elbow',
+        dist: Math.hypot(pt.x - planimeter.elbow.x, pt.y - planimeter.elbow.y),
+        radius: 20,
+      },
+    ];
+
     if (planimeter.boundaryWheels) {
-      if (Math.hypot(pt.x - planimeter.boundaryWheels[0].x, pt.y - planimeter.boundaryWheels[0].y) <= 16) {
-        return 'wheel0';
+      candidates.push(
+        {
+          id: 'wheel0',
+          dist: Math.hypot(pt.x - planimeter.boundaryWheels[0].x, pt.y - planimeter.boundaryWheels[0].y),
+          radius: 16,
+        },
+        {
+          id: 'wheel1',
+          dist: Math.hypot(pt.x - planimeter.boundaryWheels[1].x, pt.y - planimeter.boundaryWheels[1].y),
+          radius: 16,
+        }
+      );
+    }
+
+    let best = null;
+    for (const c of candidates) {
+      if (c.dist <= c.radius && (!best || c.dist < best.dist)) {
+        best = c;
       }
-      if (Math.hypot(pt.x - planimeter.boundaryWheels[1].x, pt.y - planimeter.boundaryWheels[1].y) <= 16) {
-        return 'wheel1';
-      }
     }
-    if (Math.hypot(pt.x - planimeter.pole.x, pt.y - planimeter.pole.y) <= CONFIG.hit.poleRadius) {
-      return 'pole';
-    }
-    if (Math.hypot(pt.x - planimeter.elbow.x, pt.y - planimeter.elbow.y) <= 20) {
-      return 'elbow';
-    }
-    return null;
+    return best ? best.id : null;
   }
 
   function onPointerDown(event) {
@@ -68,7 +90,10 @@ export function attachInput(canvas, getState, callbacks) {
     }
 
     if (dragging === 'pole') {
-      planimeter.setPole(pt.x, pt.y);
+      const rect = canvas.getBoundingClientRect();
+      const clampedX = Math.max(24, Math.min(rect.width - 24, pt.x));
+      const clampedY = Math.max(76, Math.min(rect.height - 64, pt.y));
+      planimeter.setPole(clampedX, clampedY);
       return;
     }
 
