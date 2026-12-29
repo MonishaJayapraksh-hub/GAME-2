@@ -451,23 +451,70 @@ function drawPlanimeter(ctx, planimeter, hovered) {
   ctx.stroke();
   ctx.restore();
 
-  // Pole anchor
+  // Connected node beacon line between pole and tracer
+  ctx.save();
   ctx.beginPath();
-  ctx.arc(pole.x, pole.y, hovered === 'pole' ? 13 : 11, 0, Math.PI * 2);
+  ctx.setLineDash([4, 6]);
+  ctx.moveTo(pole.x, pole.y);
+  ctx.lineTo(tracer.x, tracer.y);
+  ctx.strokeStyle = 'rgba(56, 217, 245, 0.24)';
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+  ctx.restore();
+
+  // Boundary wheel axle strut across the integrating wheel
+  if (planimeter.boundaryWheels) {
+    const [bw0, bw1] = planimeter.boundaryWheels;
+    ctx.beginPath();
+    ctx.moveTo(bw0.x, bw0.y);
+    ctx.lineTo(bw1.x, bw1.y);
+    ctx.strokeStyle = 'rgba(200, 214, 238, 0.72)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    for (const bw of planimeter.boundaryWheels) {
+      ctx.save();
+      ctx.translate(bw.x, bw.y);
+      ctx.rotate(planimeter.boundaryWheelAngle);
+      ctx.beginPath();
+      ctx.arc(0, 0, 7, 0, Math.PI * 2);
+      ctx.fillStyle = '#0c1728';
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = '#38d9f5';
+      ctx.stroke();
+
+      // Wheel spoke
+      ctx.beginPath();
+      ctx.moveTo(-5, 0);
+      ctx.lineTo(5, 0);
+      ctx.strokeStyle = 'rgba(56, 217, 245, 0.8)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Pole anchor (Beacon node)
+  ctx.beginPath();
+  ctx.arc(pole.x, pole.y, hovered === 'pole' ? 14 : 11, 0, Math.PI * 2);
   ctx.fillStyle = CONFIG.colors.poleFill;
   ctx.fill();
   ctx.lineWidth = 2.5;
-  ctx.strokeStyle = CONFIG.colors.poleStroke;
+  ctx.strokeStyle = hovered === 'pole' ? '#38d9f5' : CONFIG.colors.poleStroke;
   ctx.stroke();
 
-  // Elbow joint
-  ctx.beginPath();
-  ctx.arc(elbow.x, elbow.y, 7, 0, Math.PI * 2);
+  // Elbow joint (Prism node)
+  const prismR = hovered === 'elbow' ? 10 : 8;
+  ctx.save();
+  ctx.translate(elbow.x, elbow.y);
+  ctx.rotate(Math.PI / 4);
   ctx.fillStyle = CONFIG.colors.jointFill;
-  ctx.fill();
+  ctx.strokeStyle = hovered === 'elbow' ? '#38d9f5' : CONFIG.colors.jointStroke;
   ctx.lineWidth = 2;
-  ctx.strokeStyle = CONFIG.colors.jointStroke;
-  ctx.stroke();
+  ctx.fillRect(-prismR, -prismR, prismR * 2, prismR * 2);
+  ctx.strokeRect(-prismR, -prismR, prismR * 2, prismR * 2);
+  ctx.restore();
 
   // Optical Fresnel tracer lens
   const lensR = hovered === 'tracer' ? 17 : 15;

@@ -17,9 +17,14 @@ export class FresnelPlanimeter {
     this.wheelRadius = CONFIG.arm.wheelRadius;
 
     this.wheelAngle = 0; // radians
+    this.boundaryWheelAngle = 0; // radians for side boundary wheels
     this.signedAreaPx = 0; // accumulated signed area in px²
     this.trail = [];
     this.startPoint = { x: tracerX, y: tracerY };
+    this.boundaryWheels = [
+      { x: 0, y: 0 },
+      { x: 0, y: 0 },
+    ];
 
     this.solveInverseKinematics();
   }
@@ -61,10 +66,19 @@ export class FresnelPlanimeter {
 
   resetTrace() {
     this.wheelAngle = 0;
+    this.boundaryWheelAngle = 0;
     this.signedAreaPx = 0;
     this.trail = [{ x: this.tracer.x, y: this.tracer.y }];
     this.startPoint = { x: this.tracer.x, y: this.tracer.y };
     this.solveInverseKinematics();
+  }
+
+  nudgeTracer(dx, dy) {
+    this.moveTracer(this.tracer.x + dx, this.tracer.y + dy);
+  }
+
+  nudgePole(dx, dy) {
+    this.setPole(this.pole.x + dx, this.pole.y + dy);
   }
 
   moveTracer(targetX, targetY) {
@@ -105,6 +119,8 @@ export class FresnelPlanimeter {
     this.signedAreaPx += dArea;
     // Wheel rotation is proportional to signed area swept
     this.wheelAngle += dArea / (this.tracerLength * this.wheelRadius);
+    // Boundary wheels spin with tracer linear travel
+    this.boundaryWheelAngle += Math.hypot(nx - prevX, ny - prevY) / 14;
 
     // Record trail point if moved enough
     const last = this.trail[this.trail.length - 1];
@@ -141,5 +157,18 @@ export class FresnelPlanimeter {
 
     this.wheelPos.x = this.elbow.x + (this.tracer.x - this.elbow.x) * this.wheelOffset;
     this.wheelPos.y = this.elbow.y + (this.tracer.y - this.elbow.y) * this.wheelOffset;
+
+    // Perpendicular unit vector along tracer arm for boundary wheel mounts
+    const tdx = this.tracer.x - this.elbow.x;
+    const tdy = this.tracer.y - this.elbow.y;
+    const tLen = Math.max(1, Math.hypot(tdx, tdy));
+    const nx = -tdy / tLen;
+    const ny = tdx / tLen;
+    const offset = 22;
+
+    this.boundaryWheels[0].x = this.wheelPos.x + nx * offset;
+    this.boundaryWheels[0].y = this.wheelPos.y + ny * offset;
+    this.boundaryWheels[1].x = this.wheelPos.x - nx * offset;
+    this.boundaryWheels[1].y = this.wheelPos.y - ny * offset;
   }
 }

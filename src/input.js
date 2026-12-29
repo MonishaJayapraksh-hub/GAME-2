@@ -21,6 +21,9 @@ export function attachInput(canvas, getState, callbacks) {
     if (Math.hypot(pt.x - planimeter.pole.x, pt.y - planimeter.pole.y) <= CONFIG.hit.poleRadius) {
       return 'pole';
     }
+    if (Math.hypot(pt.x - planimeter.elbow.x, pt.y - planimeter.elbow.y) <= 20) {
+      return 'elbow';
+    }
     return null;
   }
 
@@ -51,6 +54,15 @@ export function attachInput(canvas, getState, callbacks) {
       return;
     }
 
+    if (dragging === 'elbow') {
+      const dx = pt.x - planimeter.elbow.x;
+      const dy = pt.y - planimeter.elbow.y;
+      planimeter.setPole(planimeter.pole.x + dx * 0.5, planimeter.pole.y + dy * 0.5);
+      planimeter.moveTracer(planimeter.tracer.x + dx * 0.5, planimeter.tracer.y + dy * 0.5);
+      callbacks.onTrace();
+      return;
+    }
+
     const hovered = hitTest(pt, planimeter);
     callbacks.onHover(hovered);
     canvas.style.cursor = hovered ? 'grab' : 'crosshair';
@@ -65,10 +77,40 @@ export function attachInput(canvas, getState, callbacks) {
   }
 
   function onKeyDown(event) {
-    if (event.key === 'r' || event.key === 'R') {
+    const key = event.key.toLowerCase();
+    const step = event.shiftKey ? 3 : 10;
+    const { planimeter } = getState();
+
+    if (key === 'r') {
       callbacks.onReset();
-    } else if (event.key === 'n' || event.key === 'N') {
+      return;
+    }
+    if (key === 'n') {
       callbacks.onNext();
+      return;
+    }
+    if (key === ' ') {
+      event.preventDefault();
+      planimeter.moveTracer(planimeter.startPoint.x, planimeter.startPoint.y);
+      callbacks.onTrace();
+      return;
+    }
+
+    let dx = 0;
+    let dy = 0;
+    if (key === 'arrowleft' || key === 'a') dx -= step;
+    if (key === 'arrowright' || key === 'd') dx += step;
+    if (key === 'arrowup' || key === 'w') dy -= step;
+    if (key === 'arrowdown' || key === 's') dy += step;
+
+    if (dx !== 0 || dy !== 0) {
+      event.preventDefault();
+      if (event.altKey) {
+        planimeter.nudgePole(dx, dy);
+      } else {
+        planimeter.nudgeTracer(dx, dy);
+        callbacks.onTrace();
+      }
     }
   }
 
