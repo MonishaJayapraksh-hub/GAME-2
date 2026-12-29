@@ -206,8 +206,18 @@ function resizeCanvas() {
 
 function resetTrace() {
   if (hud.completeModal) hud.completeModal.hidden = true;
+  if (hud.completeCard) hud.completeCard.classList.remove('lose');
+  if (hud.completeNextBtn) hud.completeNextBtn.hidden = false;
+  if (hud.feedback) hud.feedback.hidden = true;
+
   state.timeRemaining = levelTimeLimit(state.shapeIndex);
   state.timedOut = false;
+  state.lastFrame = performance.now();
+  if (hud.timer) {
+    hud.timer.textContent = `${Math.ceil(state.timeRemaining)}s`;
+    hud.timer.style.color = '';
+  }
+
   const start = currentShape().points[0];
   state.planimeter.tracer.x = start.x;
   state.planimeter.tracer.y = start.y;
