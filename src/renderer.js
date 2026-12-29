@@ -22,7 +22,7 @@ export function renderScene(ctx, width, height, state) {
 
   drawTraceTrail(ctx, planimeter);
   if (showFog) {
-    drawSeaFogAndRefraction(ctx, width, height, time);
+    drawSeaFogAndRefraction(ctx, width, height, time, shape.fogIntensity || 1);
   }
   drawPlanimeter(ctx, planimeter, hovered);
 
@@ -532,14 +532,14 @@ function drawTraceTrail(ctx, planimeter) {
   ctx.restore();
 }
 
-function drawSeaFogAndRefraction(ctx, width, height, time) {
+function drawSeaFogAndRefraction(ctx, width, height, time, intensity = 1) {
   ctx.save();
 
   // Drifting translucent sea fog banks passing across the territory grid
   const banks = [
-    { yFrac: 0.32, h: 150, speed: 0.028, alpha: 0.22, tint: '170, 205, 225' },
-    { yFrac: 0.52, h: 190, speed: -0.021, alpha: 0.26, tint: '150, 190, 215' },
-    { yFrac: 0.71, h: 160, speed: 0.034, alpha: 0.2, tint: '160, 198, 220' },
+    { yFrac: 0.32, h: 150, speed: 0.028 * intensity, alpha: Math.min(0.45, 0.22 * intensity), tint: '170, 205, 225' },
+    { yFrac: 0.52, h: 190, speed: -0.021 * intensity, alpha: Math.min(0.5, 0.26 * intensity), tint: '150, 190, 215' },
+    { yFrac: 0.71, h: 160, speed: 0.034 * intensity, alpha: Math.min(0.42, 0.2 * intensity), tint: '160, 198, 220' },
   ];
 
   for (let i = 0; i < banks.length; i++) {

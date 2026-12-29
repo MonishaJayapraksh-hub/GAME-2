@@ -67,11 +67,20 @@ export function buildShapes(width, height) {
     },
     {
       name: 'L4 · Fresnel Rosette',
-      description: 'Optical lens contour survey.',
+      description: 'Optical lens contour survey in moderate sea fog.',
       fog: true,
+      fogIntensity: 1.25,
       points: createFresnelLensShape(cx, cy, base * 0.96, 5, 0.18),
     },
+    {
+      name: 'L5 · Storm Beacon',
+      description: 'Advanced 7-lobe headland contour under heavy drifting fog and refraction bands.',
+      fog: true,
+      fogIntensity: 1.6,
+      points: createFresnelLensShape(cx, cy, base * 1.02, 7, 0.22, 160),
+    },
   ].map((shape) => ({
+    fogIntensity: 1,
     ...shape,
     areaPx: polygonArea(shape.points),
   }));
