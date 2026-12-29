@@ -69,6 +69,32 @@
         <li><strong>Controls:</strong> Use <kbd>WASD</kbd> or <kbd>Arrows</kbd> for keyboard tracing (<kbd>Shift</kbd> for fine steps, <kbd>Alt</kbd> to move the <em>BEACON</em>). Press <kbd>R</kbd> to retry or <kbd>N</kbd> for the next level.</li>
       </ol>
     </aside>
+
+    <div id="complete-modal" class="complete-modal" role="dialog" aria-modal="true" aria-labelledby="complete-title" hidden>
+      <div class="complete-card">
+        <p class="complete-kicker">Survey Complete</p>
+        <h2 id="complete-title">Target Area Matched!</h2>
+        <p id="complete-level" class="complete-level">L1 · Lighthouse Clear</p>
+        <div class="complete-stats">
+          <div class="stat">
+            <span class="label">Target</span>
+            <span class="value" id="complete-target">0.00 u²</span>
+          </div>
+          <div class="stat">
+            <span class="label">Measured</span>
+            <span class="value" id="complete-measured">0.00 u²</span>
+          </div>
+          <div class="stat">
+            <span class="label">Accuracy</span>
+            <span class="value accent" id="complete-accuracy">0.0%</span>
+          </div>
+        </div>
+        <div class="complete-actions">
+          <button id="btn-complete-retry" type="button">Retry Level</button>
+          <button id="btn-complete-next" type="button" class="primary">Next Level</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="src/main.js"></script>

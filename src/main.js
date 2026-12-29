@@ -20,6 +20,13 @@ const hud = {
   guideBtn: document.getElementById('btn-guide'),
   guideCloseBtn: document.getElementById('btn-guide-close'),
   guidePanel: document.getElementById('guide-panel'),
+  completeModal: document.getElementById('complete-modal'),
+  completeLevel: document.getElementById('complete-level'),
+  completeTarget: document.getElementById('complete-target'),
+  completeMeasured: document.getElementById('complete-measured'),
+  completeAccuracy: document.getElementById('complete-accuracy'),
+  completeRetryBtn: document.getElementById('btn-complete-retry'),
+  completeNextBtn: document.getElementById('btn-complete-next'),
 };
 
 const state = {
@@ -83,6 +90,13 @@ function updateHud() {
       } else if (pct >= 90) {
         hud.feedback.className = 'feedback-banner success';
         hud.feedback.textContent = `Accurate boundary (${pct.toFixed(1)}%) — press N for the next shape.`;
+        if (hud.completeModal && hud.completeModal.hidden) {
+          hud.completeLevel.textContent = shape.name;
+          hud.completeTarget.textContent = `${targetU2.toFixed(2)} u²`;
+          hud.completeMeasured.textContent = `${measuredU2.toFixed(2)} u²`;
+          hud.completeAccuracy.textContent = `${pct.toFixed(1)}%`;
+          hud.completeModal.hidden = false;
+        }
       } else if (diff > 0) {
         hud.feedback.className = 'feedback-banner error';
         hud.feedback.textContent = `Incorrect trace: too large (${sign}${diff.toFixed(2)} u²). Press R to retry.`;
@@ -134,6 +148,7 @@ function resizeCanvas() {
 }
 
 function resetTrace() {
+  if (hud.completeModal) hud.completeModal.hidden = true;
   const start = currentShape().points[0];
   state.planimeter.tracer.x = start.x;
   state.planimeter.tracer.y = start.y;
@@ -171,6 +186,12 @@ if (hud.guideCloseBtn && hud.guidePanel) {
   hud.guideCloseBtn.addEventListener('click', () => {
     hud.guidePanel.hidden = true;
   });
+}
+if (hud.completeRetryBtn) {
+  hud.completeRetryBtn.addEventListener('click', resetTrace);
+}
+if (hud.completeNextBtn) {
+  hud.completeNextBtn.addEventListener('click', nextShape);
 }
 
 attachInput(canvas, () => state, {
