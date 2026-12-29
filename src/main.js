@@ -50,10 +50,17 @@ function updateHud() {
 
   if (measuredU2 < 0.05) {
     hud.accuracy.textContent = '—';
+    hud.accuracy.style.color = '';
   } else {
     const error = Math.abs(measuredU2 - targetU2) / Math.max(targetU2, 0.001);
     const pct = Math.max(0, (1 - error) * 100);
-    hud.accuracy.textContent = `${pct.toFixed(1)}%`;
+    const diff = measuredU2 - targetU2;
+    const sign = diff >= 0 ? '+' : '';
+    hud.accuracy.textContent = state.planimeter.isClosed
+      ? `${pct.toFixed(1)}% (${sign}${diff.toFixed(2)})`
+      : `${pct.toFixed(1)}%`;
+    hud.accuracy.style.color =
+      pct >= 90 ? '#4be39b' : pct >= 70 ? '#f0b95b' : '#ff7b7b';
   }
 }
 

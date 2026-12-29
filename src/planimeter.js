@@ -1,4 +1,5 @@
 import { CONFIG } from './config.js';
+import { polygonArea } from './geometry.js';
 
 /**
  * Polar Planimeter kinematics + signed area integration (Green's theorem)
@@ -31,6 +32,9 @@ export class FresnelPlanimeter {
   }
 
   get measuredAreaPx() {
+    if (this.isClosed && this.trail.length >= 3) {
+      return polygonArea(this.trail);
+    }
     return Math.abs(this.signedAreaPx);
   }
 
