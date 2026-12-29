@@ -3,6 +3,7 @@ import { buildShapes } from './geometry.js';
 import { FresnelPlanimeter } from './planimeter.js';
 import { renderScene } from './renderer.js';
 import { attachInput } from './input.js';
+import { sound } from './audio.js';
 
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
@@ -36,6 +37,8 @@ const hud = {
 function showResultScreen({ won, title, kicker, targetU2, measuredU2, pct }) {
   const shape = currentShape();
   if (!hud.completeModal || !shape) return;
+  if (won) sound.win();
+  else sound.lose();
 
   if (hud.completeCard) {
     hud.completeCard.classList.toggle('lose', !won);
@@ -205,6 +208,7 @@ function resizeCanvas() {
 }
 
 function resetTrace() {
+  sound.reset();
   if (hud.completeModal) hud.completeModal.hidden = true;
   if (hud.completeCard) hud.completeCard.classList.remove('lose');
   if (hud.completeNextBtn) hud.completeNextBtn.hidden = false;
@@ -301,7 +305,10 @@ attachInput(canvas, () => state, {
   onHover: (hovered) => {
     state.hovered = hovered;
   },
-  onTrace: updateHud,
+  onTrace: () => {
+    sound.traceTick();
+    updateHud();
+  },
   onReset: resetTrace,
   onNext: nextShape,
 });

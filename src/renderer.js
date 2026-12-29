@@ -267,13 +267,15 @@ function drawLighthouseScenery(ctx, width, height, time) {
   ctx.fillStyle = '#fff0b3';
   ctx.fillRect(baseX - 8, towerTopY - 20, 16, 16);
 
-  // Lantern room glow
-  const glow = ctx.createRadialGradient(baseX, lanternY, 4, baseX, lanternY, 52);
-  glow.addColorStop(0, 'rgba(255, 240, 180, 0.65)');
-  glow.addColorStop(1, 'rgba(255, 240, 180, 0)');
+  // Lantern room glow (layered pulsing Fresnel bloom)
+  const bloomPulse = 1 + 0.08 * Math.sin(time * 0.0024);
+  const glow = ctx.createRadialGradient(baseX, lanternY, 4, baseX, lanternY, 72 * bloomPulse);
+  glow.addColorStop(0, 'rgba(255, 248, 210, 0.85)');
+  glow.addColorStop(0.35, 'rgba(255, 232, 150, 0.32)');
+  glow.addColorStop(1, 'rgba(255, 232, 150, 0)');
   ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.arc(baseX, lanternY, 52, 0, Math.PI * 2);
+  ctx.arc(baseX, lanternY, 72 * bloomPulse, 0, Math.PI * 2);
   ctx.fill();
 
   // Dome roof
