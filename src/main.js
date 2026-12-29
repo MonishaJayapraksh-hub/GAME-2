@@ -15,6 +15,7 @@ const hud = {
   progressFill: document.getElementById('hud-progress-fill'),
   feedback: document.getElementById('hud-feedback'),
   wheel: document.getElementById('hud-wheel'),
+  timer: document.getElementById('hud-timer'),
   resetBtn: document.getElementById('btn-reset'),
   nextBtn: document.getElementById('btn-next'),
   guideBtn: document.getElementById('btn-guide'),
@@ -37,7 +38,14 @@ const state = {
   planimeter: null,
   hovered: null,
   time: 0,
+  lastFrame: 0,
+  timeRemaining: 60,
+  timedOut: false,
 };
+
+function levelTimeLimit(index) {
+  return [60, 75, 75, 90, 90][index] || 75;
+}
 
 function pxToUnits2(pxArea) {
   return pxArea / (CONFIG.unitScale * CONFIG.unitScale);
@@ -149,6 +157,8 @@ function resizeCanvas() {
 
 function resetTrace() {
   if (hud.completeModal) hud.completeModal.hidden = true;
+  state.timeRemaining = levelTimeLimit(state.shapeIndex);
+  state.timedOut = false;
   const start = currentShape().points[0];
   state.planimeter.tracer.x = start.x;
   state.planimeter.tracer.y = start.y;
@@ -162,7 +172,28 @@ function nextShape() {
 }
 
 function loop(timestamp) {
+  const dt = state.lastFrame ? Math.min(0.1, (timestamp - state.lastFrame) / 1000) : 0;
+  state.lastFrame = timestamp;
   state.time = timestamp;
+
+  const isComplete = hud.completeModal && !hud.completeModal.hidden;
+  if (!isComplete && !state.timedOut) {
+    state.timeRemaining = Math.max(0, state.timeRemaining - dt);
+    if (hud.timer) {
+      const secs = Math.ceil(state.timeRemaining);
+      hud.timer.textContent = `${secs}s`;
+      hud.timer.style.color = secs <= 8 ? '#ff7b7b' : secs <= 15 ? '#f0b95b' : '';
+    }
+    if (state.timeRemaining <= 0) {
+      state.timedOut = true;
+      if (hud.feedback) {
+        hud.feedback.hidden = false;
+        hud.feedback.className = 'feedback-banner error';
+        hud.feedback.textContent = 'Time expired! Press R to retry this territory objective.';
+      }
+    }
+  }
+
   renderScene(ctx, state.width, state.height, {
     planimeter: state.planimeter,
     shape: currentShape(),
