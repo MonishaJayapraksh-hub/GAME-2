@@ -75,8 +75,7 @@ export function attachInput(canvas, getState, callbacks) {
     if (dragging === 'elbow') {
       const dx = pt.x - planimeter.elbow.x;
       const dy = pt.y - planimeter.elbow.y;
-      planimeter.setPole(planimeter.pole.x + dx * 0.5, planimeter.pole.y + dy * 0.5);
-      planimeter.moveTracer(planimeter.tracer.x + dx * 0.5, planimeter.tracer.y + dy * 0.5);
+      planimeter.moveTracer(planimeter.tracer.x + dx * 0.9, planimeter.tracer.y + dy * 0.9);
       callbacks.onTrace();
       return;
     }

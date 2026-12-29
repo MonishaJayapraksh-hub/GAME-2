@@ -577,13 +577,25 @@ function drawPlanimeter(ctx, planimeter, hovered) {
   ctx.stroke();
   ctx.restore();
 
+  // Active optical beam connecting BEACON -> PRISM -> TRACER
+  const isTracing = planimeter.trail.length > 1 && !planimeter.isClosed;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(pole.x, pole.y);
+  ctx.lineTo(elbow.x, elbow.y);
+  ctx.lineTo(tracer.x, tracer.y);
+  ctx.strokeStyle = isTracing ? 'rgba(56, 217, 245, 0.55)' : 'rgba(56, 217, 245, 0.22)';
+  ctx.lineWidth = isTracing ? 2.5 : 1.5;
+  ctx.stroke();
+  ctx.restore();
+
   // Connected node beacon line between pole and tracer
   ctx.save();
   ctx.beginPath();
   ctx.setLineDash([4, 6]);
   ctx.moveTo(pole.x, pole.y);
   ctx.lineTo(tracer.x, tracer.y);
-  ctx.strokeStyle = 'rgba(56, 217, 245, 0.24)';
+  ctx.strokeStyle = isTracing ? 'rgba(75, 227, 155, 0.38)' : 'rgba(56, 217, 245, 0.24)';
   ctx.lineWidth = 1.25;
   ctx.stroke();
   ctx.restore();
