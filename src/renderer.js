@@ -16,7 +16,7 @@ export function renderScene(ctx, width, height, state) {
 
   if (shape) {
     drawFresnelAura(ctx, shape, planimeter, time);
-    drawTargetShape(ctx, shape);
+    drawTargetShape(ctx, shape, time);
   }
 
   drawTraceTrail(ctx, planimeter);
@@ -404,7 +404,7 @@ function drawFresnelAura(ctx, shape, planimeter, time) {
   void shape;
 }
 
-function drawTargetShape(ctx, shape) {
+function drawTargetShape(ctx, shape, time = 0) {
   const pts = shape.points;
   if (!pts.length) return;
 
@@ -419,11 +419,65 @@ function drawTargetShape(ctx, shape) {
   ctx.fillStyle = CONFIG.colors.shapeFill;
   ctx.fill();
 
+  // Base perimeter outline
   ctx.lineWidth = 2;
   ctx.strokeStyle = CONFIG.colors.shapeStroke;
   ctx.stroke();
 
-  // Start/guide marker on vertex 0
+  // Animated dashed guide outline flowing along the target boundary
+  ctx.setLineDash([10, 10]);
+  ctx.lineDashOffset = -(time * 0.025);
+  ctx.strokeStyle = 'rgba(240, 185, 91, 0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Compute centroid for the centered target area indicator badge
+  let cx = 0;
+  let cy = 0;
+  for (const p of pts) {
+    cx += p.x;
+    cy += p.y;
+  }
+  cx /= pts.length;
+  cy /= pts.length;
+
+  const targetU2 = shape.areaPx / (CONFIG.unitScale * CONFIG.unitScale);
+  const label = `TARGET ${targetU2.toFixed(2)} u²`;
+  ctx.font = '600 11px "JetBrains Mono", Consolas, monospace';
+  const tw = ctx.measureText(label).width;
+  const bw = tw + 18;
+  const bh = 22;
+
+  ctx.fillStyle = 'rgba(8, 18, 34, 0.72)';
+  ctx.strokeStyle = 'rgba(56, 217, 245, 0.45)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(cx - bw * 0.5, cy - bh * 0.5, bw, bh, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#e6eefb';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, cx, cy + 0.5);
+
+  // Cardinal/vertex waypoint markers along the target boundary
+  const step = Math.max(1, Math.floor(pts.length / 8));
+  for (let i = step; i < pts.length; i += step) {
+    ctx.beginPath();
+    ctx.arc(pts[i].x, pts[i].y, 3, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(56, 217, 245, 0.65)';
+    ctx.fill();
+  }
+
+  // Start/guide marker on vertex 0 with subtle halo
+  ctx.beginPath();
+  ctx.arc(pts[0].x, pts[0].y, 10, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(240, 185, 91, 0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
   ctx.beginPath();
   ctx.arc(pts[0].x, pts[0].y, 5, 0, Math.PI * 2);
   ctx.fillStyle = CONFIG.colors.shapeHighlight;
