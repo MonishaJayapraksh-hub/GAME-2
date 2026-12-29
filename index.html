@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Fresnel Planimeter</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" aria-label="Fresnel Planimeter drafting canvas"></canvas>
+
+    <header class="hud-top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">◎</span>
+        <div>
+          <h1>Fresnel Planimeter</h1>
+          <p class="subtitle">Optical Area Integrator</p>
+        </div>
+      </div>
+
+      <div class="readouts">
+        <div class="readout">
+          <span class="label">Shape</span>
+          <span class="value" id="hud-shape">—</span>
+        </div>
+        <div class="readout">
+          <span class="label">Target Area</span>
+          <span class="value" id="hud-target">0.00 u²</span>
+        </div>
+        <div class="readout accent">
+          <span class="label">Measured</span>
+          <span class="value" id="hud-measured">0.00 u²</span>
+        </div>
+        <div class="readout">
+          <span class="label">Accuracy</span>
+          <span class="value" id="hud-accuracy">—</span>
+        </div>
+        <div class="readout">
+          <span class="label">Wheel</span>
+          <span class="value" id="hud-wheel">0.0°</span>
+        </div>
+      </div>
+    </header>
+
+    <footer class="hud-bottom">
+      <p class="hint">Drag the <strong>optical tracer lens</strong> around the boundary back to the start. Drag the <strong>pole</strong> to reposition. <kbd>R</kbd> Reset · <kbd>N</kbd> Next</p>
+      <div class="controls">
+        <button id="btn-reset" type="button">Reset Trace</button>
+        <button id="btn-next" type="button" class="primary">Next Shape</button>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

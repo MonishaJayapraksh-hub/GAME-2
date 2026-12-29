@@ -1,0 +1,120 @@
+import { CONFIG } from './config.js';
+
+/**
+ * Polar Planimeter kinematics + signed area integration (Green's theorem)
+ * with Fresnel optical wheel state.
+ */
+export class FresnelPlanimeter {
+  constructor(poleX, poleY, tracerX, tracerY) {
+    this.pole = { x: poleX, y: poleY };
+    this.tracer = { x: tracerX, y: tracerY };
+    this.elbow = { x: 0, y: 0 };
+    this.wheelPos = { x: 0, y: 0 };
+
+    this.poleLength = CONFIG.arm.poleLength;
+    this.tracerLength = CONFIG.arm.tracerLength;
+    this.wheelOffset = CONFIG.arm.wheelOffset;
+    this.wheelRadius = CONFIG.arm.wheelRadius;
+
+    this.wheelAngle = 0; // radians
+    this.signedAreaPx = 0; // accumulated signed area in px²
+    this.trail = [];
+    this.startPoint = { x: tracerX, y: tracerY };
+
+    this.solveInverseKinematics();
+  }
+
+  get measuredAreaPx() {
+    return Math.abs(this.signedAreaPx);
+  }
+
+  setPole(x, y) {
+    this.pole.x = x;
+    this.pole.y = y;
+    this.solveInverseKinematics();
+  }
+
+  resetTrace() {
+    this.wheelAngle = 0;
+    this.signedAreaPx = 0;
+    this.trail = [{ x: this.tracer.x, y: this.tracer.y }];
+    this.startPoint = { x: this.tracer.x, y: this.tracer.y };
+    this.solveInverseKinematics();
+  }
+
+  moveTracer(targetX, targetY) {
+    const prevX = this.tracer.x;
+    const prevY = this.tracer.y;
+
+    // Clamp tracer within reach of the two-bar linkage
+    const dx = targetX - this.pole.x;
+    const dy = targetY - this.pole.y;
+    const dist = Math.hypot(dx, dy);
+    const maxReach = this.poleLength + this.tracerLength - 4;
+    const minReach = Math.abs(this.poleLength - this.tracerLength) + 18;
+
+    let nx = targetX;
+    let ny = targetY;
+
+    if (dist > maxReach && dist > 0) {
+      const s = maxReach / dist;
+      nx = this.pole.x + dx * s;
+      ny = this.pole.y + dy * s;
+    } else if (dist < minReach && dist > 0) {
+      const s = minReach / dist;
+      nx = this.pole.x + dx * s;
+      ny = this.pole.y + dy * s;
+    }
+
+    this.tracer.x = nx;
+    this.tracer.y = ny;
+
+    // Integrate signed area relative to the pole using the shoelace differential:
+    // dA = 0.5 * ((prev - pole) × (next - pole))
+    const ax = prevX - this.pole.x;
+    const ay = prevY - this.pole.y;
+    const bx = nx - this.pole.x;
+    const by = ny - this.pole.y;
+    const dArea = 0.5 * (ax * by - ay * bx);
+
+    this.signedAreaPx += dArea;
+    // Wheel rotation is proportional to signed area swept
+    this.wheelAngle += dArea / (this.tracerLength * this.wheelRadius);
+
+    // Record trail point if moved enough
+    const last = this.trail[this.trail.length - 1];
+    if (!last || Math.hypot(nx - last.x, ny - last.y) >= 2.5) {
+      this.trail.push({ x: nx, y: ny });
+      if (this.trail.length > CONFIG.maxTrailPoints) {
+        this.trail.shift();
+      }
+    }
+
+    this.solveInverseKinematics();
+  }
+
+  solveInverseKinematics() {
+    const dx = this.tracer.x - this.pole.x;
+    const dy = this.tracer.y - this.pole.y;
+    const d = Math.max(1, Math.min(this.poleLength + this.tracerLength - 0.01, Math.hypot(dx, dy)));
+
+    const l1 = this.poleLength;
+    const l2 = this.tracerLength;
+
+    const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
+    const h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+
+    const midX = this.pole.x + (a * dx) / d;
+    const midY = this.pole.y + (a * dy) / d;
+
+    // Choose consistent elbow-up configuration
+    const perpX = -dy / d;
+    const perpY = dx / d;
+
+    this.elbow.x = midX + h * perpX;
+    this.elbow.y = midY + h * perpY;
+
+    this.wheelPos.x = this.elbow.x + (this.tracer.x - this.elbow.x) * this.wheelOffset;
+    this.wheelPos.y = this.elbow.y + (this.tracer.y - this.elbow.y) * this.wheelOffset;
+  }
+}
