@@ -13,6 +13,7 @@ const hud = {
   measured: document.getElementById('hud-measured'),
   accuracy: document.getElementById('hud-accuracy'),
   progressFill: document.getElementById('hud-progress-fill'),
+  feedback: document.getElementById('hud-feedback'),
   wheel: document.getElementById('hud-wheel'),
   resetBtn: document.getElementById('btn-reset'),
   nextBtn: document.getElementById('btn-next'),
@@ -57,16 +58,36 @@ function updateHud() {
   if (measuredU2 < 0.05) {
     hud.accuracy.textContent = '—';
     hud.accuracy.style.color = '';
+    if (hud.feedback) hud.feedback.hidden = true;
   } else {
     const error = Math.abs(measuredU2 - targetU2) / Math.max(targetU2, 0.001);
     const pct = Math.max(0, (1 - error) * 100);
     const diff = measuredU2 - targetU2;
     const sign = diff >= 0 ? '+' : '';
-    hud.accuracy.textContent = state.planimeter.isClosed
+    const closed = state.planimeter.isClosed;
+
+    hud.accuracy.textContent = closed
       ? `${pct.toFixed(1)}% (${sign}${diff.toFixed(2)})`
       : `${pct.toFixed(1)}%`;
     hud.accuracy.style.color =
       pct >= 90 ? '#4be39b' : pct >= 70 ? '#f0b95b' : '#ff7b7b';
+
+    if (hud.feedback) {
+      hud.feedback.hidden = false;
+      if (!closed) {
+        hud.feedback.className = 'feedback-banner incomplete';
+        hud.feedback.textContent = 'Incomplete trace — return to the start ring or press Space/C to close.';
+      } else if (pct >= 90) {
+        hud.feedback.className = 'feedback-banner success';
+        hud.feedback.textContent = `Accurate boundary (${pct.toFixed(1)}%) — press N for the next shape.`;
+      } else if (diff > 0) {
+        hud.feedback.className = 'feedback-banner error';
+        hud.feedback.textContent = `Incorrect trace: too large (${sign}${diff.toFixed(2)} u²). Press R to retry.`;
+      } else {
+        hud.feedback.className = 'feedback-banner error';
+        hud.feedback.textContent = `Incorrect trace: too small (${diff.toFixed(2)} u²). Press R to retry.`;
+      }
+    }
   }
 }
 
