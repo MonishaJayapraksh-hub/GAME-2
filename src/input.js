@@ -18,6 +18,14 @@ export function attachInput(canvas, getState, callbacks) {
     if (Math.hypot(pt.x - planimeter.tracer.x, pt.y - planimeter.tracer.y) <= CONFIG.hit.tracerRadius) {
       return 'tracer';
     }
+    if (planimeter.boundaryWheels) {
+      if (Math.hypot(pt.x - planimeter.boundaryWheels[0].x, pt.y - planimeter.boundaryWheels[0].y) <= 16) {
+        return 'wheel0';
+      }
+      if (Math.hypot(pt.x - planimeter.boundaryWheels[1].x, pt.y - planimeter.boundaryWheels[1].y) <= 16) {
+        return 'wheel1';
+      }
+    }
     if (Math.hypot(pt.x - planimeter.pole.x, pt.y - planimeter.pole.y) <= CONFIG.hit.poleRadius) {
       return 'pole';
     }
@@ -45,6 +53,16 @@ export function attachInput(canvas, getState, callbacks) {
 
     if (dragging === 'tracer') {
       planimeter.moveTracer(pt.x, pt.y);
+      callbacks.onTrace();
+      return;
+    }
+
+    if (dragging === 'wheel0' || dragging === 'wheel1') {
+      const idx = dragging === 'wheel0' ? 0 : 1;
+      const wheel = planimeter.boundaryWheels[idx];
+      const dx = pt.x - wheel.x;
+      const dy = pt.y - wheel.y;
+      planimeter.moveTracer(planimeter.tracer.x + dx, planimeter.tracer.y + dy);
       callbacks.onTrace();
       return;
     }
@@ -91,7 +109,12 @@ export function attachInput(canvas, getState, callbacks) {
     }
     if (key === ' ') {
       event.preventDefault();
-      planimeter.moveTracer(planimeter.startPoint.x, planimeter.startPoint.y);
+      planimeter.closeBoundary();
+      callbacks.onTrace();
+      return;
+    }
+    if (key === 'c') {
+      planimeter.closeBoundary();
       callbacks.onTrace();
       return;
     }

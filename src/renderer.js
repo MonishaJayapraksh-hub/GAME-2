@@ -441,6 +441,11 @@ function drawTraceTrail(ctx, planimeter) {
   for (let i = 1; i < trail.length; i++) {
     ctx.lineTo(trail[i].x, trail[i].y);
   }
+  if (planimeter.isClosed) {
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(75, 227, 155, 0.16)';
+    ctx.fill();
+  }
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.strokeStyle = CONFIG.colors.traceGlow;

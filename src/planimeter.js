@@ -21,6 +21,7 @@ export class FresnelPlanimeter {
     this.signedAreaPx = 0; // accumulated signed area in px²
     this.trail = [];
     this.startPoint = { x: tracerX, y: tracerY };
+    this.isClosed = false;
     this.boundaryWheels = [
       { x: 0, y: 0 },
       { x: 0, y: 0 },
@@ -68,9 +69,17 @@ export class FresnelPlanimeter {
     this.wheelAngle = 0;
     this.boundaryWheelAngle = 0;
     this.signedAreaPx = 0;
+    this.isClosed = false;
     this.trail = [{ x: this.tracer.x, y: this.tracer.y }];
     this.startPoint = { x: this.tracer.x, y: this.tracer.y };
     this.solveInverseKinematics();
+  }
+
+  closeBoundary() {
+    if (this.trail.length < 3 || this.isClosed) return false;
+    this.moveTracer(this.startPoint.x, this.startPoint.y);
+    this.isClosed = true;
+    return true;
   }
 
   nudgeTracer(dx, dy) {
