@@ -17,7 +17,7 @@ export function renderScene(ctx, width, height, state) {
 
   if (shape) {
     drawFresnelAura(ctx, shape, planimeter, time);
-    drawTargetShape(ctx, shape, time);
+    drawTargetShape(ctx, shape, time, width, height, showFog);
   }
 
   drawTraceTrail(ctx, planimeter);
@@ -412,11 +412,48 @@ function drawFresnelAura(ctx, shape, planimeter, time) {
   void shape;
 }
 
-function drawTargetShape(ctx, shape, time = 0) {
+function drawTargetShape(ctx, shape, time = 0, width = 800, height = 600, showFog = false) {
   const pts = shape.points;
   if (!pts.length) return;
 
+  // Compute centroid for target badge and dynamic fog occlusion check
+  let cx = 0;
+  let cy = 0;
+  for (const p of pts) {
+    cx += p.x;
+    cy += p.y;
+  }
+  cx /= pts.length;
+  cy /= pts.length;
+
+  // Dynamic visibility factor (1 = fully visible, lower = obscured by passing fog)
+  let visibility = 1;
+  if (showFog) {
+    const intensity = shape.fogIntensity || 1;
+    const banks = [
+      { yFrac: 0.32, h: 150, speed: 0.028 * intensity },
+      { yFrac: 0.52, h: 190, speed: -0.021 * intensity },
+      { yFrac: 0.71, h: 160, speed: 0.034 * intensity },
+    ];
+    let occlusion = 0;
+    const span = width + 420;
+    for (let i = 0; i < banks.length; i++) {
+      const b = banks[i];
+      const raw = (time * b.speed + i * 290) % span;
+      const bx = raw < 0 ? raw + span - 210 : raw - 210;
+      const by = height * b.yFrac + Math.sin(time * 0.0006 + i * 2) * 14;
+      const dx = (cx - bx) / 260;
+      const dy = (cy - by) / (b.h * 0.65);
+      const d = Math.hypot(dx, dy);
+      if (d < 1) {
+        occlusion = Math.max(occlusion, (1 - d) * Math.min(0.88, 0.55 * intensity));
+      }
+    }
+    visibility = Math.max(0.14, 1 - occlusion);
+  }
+
   ctx.save();
+  ctx.globalAlpha = visibility;
   ctx.beginPath();
   ctx.moveTo(pts[0].x, pts[0].y);
   for (let i = 1; i < pts.length; i++) {
@@ -439,16 +476,6 @@ function drawTargetShape(ctx, shape, time = 0) {
   ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.setLineDash([]);
-
-  // Compute centroid for the centered target area indicator badge
-  let cx = 0;
-  let cy = 0;
-  for (const p of pts) {
-    cx += p.x;
-    cy += p.y;
-  }
-  cx /= pts.length;
-  cy /= pts.length;
 
   const targetU2 = shape.areaPx / (CONFIG.unitScale * CONFIG.unitScale);
   const label = `TARGET ${targetU2.toFixed(2)} u²`;
