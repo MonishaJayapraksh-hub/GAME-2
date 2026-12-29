@@ -12,6 +12,7 @@ const hud = {
   target: document.getElementById('hud-target'),
   measured: document.getElementById('hud-measured'),
   accuracy: document.getElementById('hud-accuracy'),
+  progressFill: document.getElementById('hud-progress-fill'),
   wheel: document.getElementById('hud-wheel'),
   resetBtn: document.getElementById('btn-reset'),
   nextBtn: document.getElementById('btn-next'),
@@ -47,6 +48,11 @@ function updateHud() {
   hud.target.textContent = `${targetU2.toFixed(2)} u²`;
   hud.measured.textContent = `${measuredU2.toFixed(2)} u²`;
   hud.wheel.textContent = `${deg.toFixed(1)}°`;
+
+  if (hud.progressFill) {
+    const ratio = Math.min(1, Math.max(0, measuredU2 / Math.max(targetU2, 0.001)));
+    hud.progressFill.style.width = `${(ratio * 100).toFixed(1)}%`;
+  }
 
   if (measuredU2 < 0.05) {
     hud.accuracy.textContent = '—';

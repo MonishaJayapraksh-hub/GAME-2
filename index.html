@@ -29,11 +29,14 @@
           <span class="value" id="hud-target">0.00 u²</span>
         </div>
         <div class="readout accent">
-          <span class="label">Measured</span>
+          <span class="label">Current Area</span>
           <span class="value" id="hud-measured">0.00 u²</span>
         </div>
-        <div class="readout">
-          <span class="label">Accuracy</span>
+        <div class="readout progress-readout">
+          <span class="label">Progress</span>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="hud-progress-fill"></div>
+          </div>
           <span class="value" id="hud-accuracy">—</span>
         </div>
         <div class="readout">
@@ -44,7 +47,7 @@
     </header>
 
     <footer class="hud-bottom">
-      <p class="hint">Drag the <strong>optical tracer lens</strong> around the boundary back to the start. Drag the <strong>pole</strong> to reposition. <kbd>R</kbd> Reset · <kbd>N</kbd> Next</p>
+      <p class="hint">Drag the <strong>optical tracer</strong> or <strong>boundary wheels</strong> around the grid (<kbd>WASD</kbd>/<kbd>Arrows</kbd>). Return to start or press <kbd>Space</kbd>/<kbd>C</kbd> to close. <kbd>R</kbd> Reset · <kbd>N</kbd> Next</p>
       <div class="controls">
         <button id="btn-reset" type="button">Reset Trace</button>
         <button id="btn-next" type="button" class="primary">Next Shape</button>
