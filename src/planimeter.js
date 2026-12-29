@@ -140,6 +140,16 @@ export class FresnelPlanimeter {
       }
     }
 
+    // Auto-close the boundary when the player traces back to the start point
+    if (!this.isClosed && this.trail.length > 18) {
+      const distToStart = Math.hypot(nx - this.startPoint.x, ny - this.startPoint.y);
+      if (distToStart <= 18) {
+        this.isClosed = true;
+        this.tracer.x = this.startPoint.x;
+        this.tracer.y = this.startPoint.y;
+      }
+    }
+
     this.solveInverseKinematics();
   }
 

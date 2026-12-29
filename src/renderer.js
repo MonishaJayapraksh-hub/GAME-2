@@ -455,6 +455,18 @@ function drawTraceTrail(ctx, planimeter) {
   ctx.strokeStyle = CONFIG.colors.tracePath;
   ctx.lineWidth = 2;
   ctx.stroke();
+
+  // Pulsing start node cue when player has started tracing and can close the loop
+  if (!planimeter.isClosed && trail.length > 18) {
+    const sp = planimeter.startPoint;
+    ctx.beginPath();
+    ctx.arc(sp.x, sp.y, 12, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(75, 227, 155, 0.75)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
   ctx.restore();
 }
 
