@@ -22,6 +22,9 @@ const hud = {
   guideCloseBtn: document.getElementById('btn-guide-close'),
   guidePanel: document.getElementById('guide-panel'),
   completeModal: document.getElementById('complete-modal'),
+  completeCard: document.querySelector('#complete-modal .complete-card'),
+  completeKicker: document.querySelector('#complete-modal .complete-kicker'),
+  completeTitle: document.getElementById('complete-title'),
   completeLevel: document.getElementById('complete-level'),
   completeTarget: document.getElementById('complete-target'),
   completeMeasured: document.getElementById('complete-measured'),
@@ -29,6 +32,29 @@ const hud = {
   completeRetryBtn: document.getElementById('btn-complete-retry'),
   completeNextBtn: document.getElementById('btn-complete-next'),
 };
+
+function showResultScreen({ won, title, kicker, targetU2, measuredU2, pct }) {
+  const shape = currentShape();
+  if (!hud.completeModal || !shape) return;
+
+  if (hud.completeCard) {
+    hud.completeCard.classList.toggle('lose', !won);
+  }
+  if (hud.completeKicker) {
+    hud.completeKicker.textContent = kicker;
+  }
+  if (hud.completeTitle) {
+    hud.completeTitle.textContent = title;
+  }
+  hud.completeLevel.textContent = shape.name;
+  hud.completeTarget.textContent = `${targetU2.toFixed(2)} u²`;
+  hud.completeMeasured.textContent = `${measuredU2.toFixed(2)} u²`;
+  hud.completeAccuracy.textContent = `${pct.toFixed(1)}%`;
+  if (hud.completeNextBtn) {
+    hud.completeNextBtn.hidden = !won;
+  }
+  hud.completeModal.hidden = false;
+}
 
 const state = {
   width: window.innerWidth,
@@ -99,18 +125,41 @@ function updateHud() {
         hud.feedback.className = 'feedback-banner success';
         hud.feedback.textContent = `Accurate boundary (${pct.toFixed(1)}%) — press N for the next shape.`;
         if (hud.completeModal && hud.completeModal.hidden) {
-          hud.completeLevel.textContent = shape.name;
-          hud.completeTarget.textContent = `${targetU2.toFixed(2)} u²`;
-          hud.completeMeasured.textContent = `${measuredU2.toFixed(2)} u²`;
-          hud.completeAccuracy.textContent = `${pct.toFixed(1)}%`;
-          hud.completeModal.hidden = false;
+          showResultScreen({
+            won: true,
+            kicker: 'Survey Complete',
+            title: 'Target Area Matched!',
+            targetU2,
+            measuredU2,
+            pct,
+          });
         }
       } else if (diff > 0) {
         hud.feedback.className = 'feedback-banner error';
         hud.feedback.textContent = `Incorrect trace: too large (${sign}${diff.toFixed(2)} u²). Press R to retry.`;
+        if (hud.completeModal && hud.completeModal.hidden) {
+          showResultScreen({
+            won: false,
+            kicker: 'Survey Failed',
+            title: 'Area Too Large',
+            targetU2,
+            measuredU2,
+            pct,
+          });
+        }
       } else {
         hud.feedback.className = 'feedback-banner error';
         hud.feedback.textContent = `Incorrect trace: too small (${diff.toFixed(2)} u²). Press R to retry.`;
+        if (hud.completeModal && hud.completeModal.hidden) {
+          showResultScreen({
+            won: false,
+            kicker: 'Survey Failed',
+            title: 'Area Too Small',
+            targetU2,
+            measuredU2,
+            pct,
+          });
+        }
       }
     }
   }
@@ -186,11 +235,24 @@ function loop(timestamp) {
     }
     if (state.timeRemaining <= 0) {
       state.timedOut = true;
+      const shape = currentShape();
+      const targetU2 = shape ? pxToUnits2(shape.areaPx) : 0;
+      const measuredU2 = state.planimeter ? pxToUnits2(state.planimeter.measuredAreaPx) : 0;
+      const err = Math.abs(measuredU2 - targetU2) / Math.max(targetU2, 0.001);
+      const pct = Math.max(0, (1 - err) * 100);
       if (hud.feedback) {
         hud.feedback.hidden = false;
         hud.feedback.className = 'feedback-banner error';
         hud.feedback.textContent = 'Time expired! Press R to retry this territory objective.';
       }
+      showResultScreen({
+        won: false,
+        kicker: 'Time Expired',
+        title: 'Survey Incomplete',
+        targetU2,
+        measuredU2,
+        pct,
+      });
     }
   }
 
