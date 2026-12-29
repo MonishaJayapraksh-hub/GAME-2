@@ -39,11 +39,15 @@ export function buildShapes(width, height) {
 
   return [
     {
-      name: 'Optical Disk',
+      name: 'L1 · Lighthouse Clear',
+      description: 'Introductory coastal survey — no active fog bands.',
+      fog: false,
       points: createCirclePoints(cx, cy, base),
     },
     {
-      name: 'Drafting Square',
+      name: 'L2 · Drafting Square',
+      description: 'Coastal boundary survey with light drift.',
+      fog: true,
       points: [
         { x: cx - base * 0.9, y: cy - base * 0.9 },
         { x: cx + base * 0.9, y: cy - base * 0.9 },
@@ -52,7 +56,9 @@ export function buildShapes(width, height) {
       ],
     },
     {
-      name: 'Prism Triangle',
+      name: 'L3 · Prism Triangle',
+      description: 'Triangular headland marker under coastal haze.',
+      fog: true,
       points: [
         { x: cx, y: cy - base * 1.15 },
         { x: cx + base * 1.12, y: cy + base * 0.85 },
@@ -60,7 +66,9 @@ export function buildShapes(width, height) {
       ],
     },
     {
-      name: 'Fresnel Rosette',
+      name: 'L4 · Fresnel Rosette',
+      description: 'Optical lens contour survey.',
+      fog: true,
       points: createFresnelLensShape(cx, cy, base * 0.96, 5, 0.18),
     },
   ].map((shape) => ({

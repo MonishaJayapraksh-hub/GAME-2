@@ -9,8 +9,9 @@ export function renderScene(ctx, width, height, state) {
   ctx.save();
   ctx.clearRect(0, 0, width, height);
 
-  drawSky(ctx, width, height, time);
-  drawOcean(ctx, width, height, time);
+  const showFog = Boolean(shape && shape.fog);
+  drawSky(ctx, width, height, time, showFog);
+  drawOcean(ctx, width, height, time, showFog);
   drawLighthouseScenery(ctx, width, height, time);
   drawDraftingGrid(ctx, width, height);
 
@@ -25,7 +26,7 @@ export function renderScene(ctx, width, height, state) {
   ctx.restore();
 }
 
-function drawSky(ctx, width, height, time) {
+function drawSky(ctx, width, height, time, showFog = true) {
   const horizonY = height * 0.62;
 
   // Twilight coastal sky gradient
@@ -68,13 +69,15 @@ function drawSky(ctx, width, height, time) {
   ctx.arc(moonX, moonY, 20, 0, Math.PI * 2);
   ctx.fill();
 
-  // Soft drifting cloud bands
-  ctx.save();
-  const drift = (time * 0.008) % (width + 320);
-  drawCloud(ctx, ((width * 0.25 + drift) % (width + 320)) - 160, height * 0.18, 120, 26);
-  drawCloud(ctx, ((width * 0.65 + drift * 0.6) % (width + 320)) - 160, height * 0.28, 150, 30);
-  drawCloud(ctx, ((width * 0.48 + drift * 0.4) % (width + 320)) - 160, height * 0.42, 110, 22);
-  ctx.restore();
+  // Soft drifting cloud/fog bands (disabled in the introductory clear level)
+  if (showFog) {
+    ctx.save();
+    const drift = (time * 0.008) % (width + 320);
+    drawCloud(ctx, ((width * 0.25 + drift) % (width + 320)) - 160, height * 0.18, 120, 26);
+    drawCloud(ctx, ((width * 0.65 + drift * 0.6) % (width + 320)) - 160, height * 0.28, 150, 30);
+    drawCloud(ctx, ((width * 0.48 + drift * 0.4) % (width + 320)) - 160, height * 0.42, 110, 22);
+    ctx.restore();
+  }
 }
 
 function drawCloud(ctx, x, y, w, h) {
@@ -86,7 +89,7 @@ function drawCloud(ctx, x, y, w, h) {
   ctx.fill();
 }
 
-function drawOcean(ctx, width, height, time) {
+function drawOcean(ctx, width, height, time, showFog = true) {
   const horizonY = height * 0.62;
   const oceanH = height - horizonY;
 
@@ -97,12 +100,14 @@ function drawOcean(ctx, width, height, time) {
   ctx.fillStyle = waterGrad;
   ctx.fillRect(0, horizonY, width, oceanH);
 
-  // Horizon mist highlight
-  const mistGrad = ctx.createLinearGradient(0, horizonY - 6, 0, horizonY + 18);
-  mistGrad.addColorStop(0, 'rgba(120, 190, 220, 0.22)');
-  mistGrad.addColorStop(1, 'rgba(120, 190, 220, 0)');
-  ctx.fillStyle = mistGrad;
-  ctx.fillRect(0, horizonY - 6, width, 24);
+  // Horizon mist highlight (only when fog bands are active)
+  if (showFog) {
+    const mistGrad = ctx.createLinearGradient(0, horizonY - 6, 0, horizonY + 18);
+    mistGrad.addColorStop(0, 'rgba(120, 190, 220, 0.22)');
+    mistGrad.addColorStop(1, 'rgba(120, 190, 220, 0)');
+    ctx.fillStyle = mistGrad;
+    ctx.fillRect(0, horizonY - 6, width, 24);
+  }
 
   // Moonlight shimmer path on water
   const moonX = width * 0.8;
