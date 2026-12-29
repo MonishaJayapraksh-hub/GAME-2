@@ -9,7 +9,9 @@ export function renderScene(ctx, width, height, state) {
   ctx.save();
   ctx.clearRect(0, 0, width, height);
 
-  drawBackground(ctx, width, height);
+  drawSky(ctx, width, height, time);
+  drawOcean(ctx, width, height, time);
+  drawLighthouseScenery(ctx, width, height, time);
   drawDraftingGrid(ctx, width, height);
 
   if (shape) {
@@ -23,19 +25,265 @@ export function renderScene(ctx, width, height, state) {
   ctx.restore();
 }
 
-function drawBackground(ctx, width, height) {
-  const grad = ctx.createRadialGradient(
-    width * 0.54,
-    height * 0.5,
-    40,
-    width * 0.54,
-    height * 0.5,
-    Math.max(width, height) * 0.72
-  );
-  grad.addColorStop(0, '#101d36');
-  grad.addColorStop(1, CONFIG.colors.bg);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, width, height);
+function drawSky(ctx, width, height, time) {
+  const horizonY = height * 0.62;
+
+  // Twilight coastal sky gradient
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+  skyGrad.addColorStop(0, '#070e1d');
+  skyGrad.addColorStop(0.55, '#0f2040');
+  skyGrad.addColorStop(0.85, '#1d3a5f');
+  skyGrad.addColorStop(1, '#31536b');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, width, horizonY + 2);
+
+  // Subtle twinkling stars (deterministic positions)
+  ctx.save();
+  for (let i = 0; i < 42; i++) {
+    const sx = ((i * 197.3) % 1) * width;
+    const sy = ((i * 83.7) % 1) * (horizonY * 0.72);
+    const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(time * 0.0012 + i * 1.7));
+    const r = (i % 5 === 0) ? 1.5 : 0.9;
+    ctx.fillStyle = `rgba(220, 236, 255, ${twinkle * 0.75})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Moon & halo
+  const moonX = width * 0.8;
+  const moonY = height * 0.2;
+  const halo = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, 110);
+  halo.addColorStop(0, 'rgba(255, 244, 214, 0.35)');
+  halo.addColorStop(0.4, 'rgba(180, 215, 255, 0.12)');
+  halo.addColorStop(1, 'rgba(180, 215, 255, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, 110, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#fff5d9';
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, 20, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Soft drifting cloud bands
+  ctx.save();
+  const drift = (time * 0.008) % (width + 320);
+  drawCloud(ctx, ((width * 0.25 + drift) % (width + 320)) - 160, height * 0.18, 120, 26);
+  drawCloud(ctx, ((width * 0.65 + drift * 0.6) % (width + 320)) - 160, height * 0.28, 150, 30);
+  drawCloud(ctx, ((width * 0.48 + drift * 0.4) % (width + 320)) - 160, height * 0.42, 110, 22);
+  ctx.restore();
+}
+
+function drawCloud(ctx, x, y, w, h) {
+  ctx.fillStyle = 'rgba(165, 198, 232, 0.08)';
+  ctx.beginPath();
+  ctx.ellipse(x, y, w * 0.5, h * 0.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(x - w * 0.28, y + h * 0.12, w * 0.32, h * 0.42, 0, 0, Math.PI * 2);
+  ctx.ellipse(x + w * 0.28, y + h * 0.14, w * 0.34, h * 0.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawOcean(ctx, width, height, time) {
+  const horizonY = height * 0.62;
+  const oceanH = height - horizonY;
+
+  const waterGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+  waterGrad.addColorStop(0, '#103452');
+  waterGrad.addColorStop(0.35, '#0b253d');
+  waterGrad.addColorStop(1, '#061322');
+  ctx.fillStyle = waterGrad;
+  ctx.fillRect(0, horizonY, width, oceanH);
+
+  // Horizon mist highlight
+  const mistGrad = ctx.createLinearGradient(0, horizonY - 6, 0, horizonY + 18);
+  mistGrad.addColorStop(0, 'rgba(120, 190, 220, 0.22)');
+  mistGrad.addColorStop(1, 'rgba(120, 190, 220, 0)');
+  ctx.fillStyle = mistGrad;
+  ctx.fillRect(0, horizonY - 6, width, 24);
+
+  // Moonlight shimmer path on water
+  const moonX = width * 0.8;
+  ctx.save();
+  for (let i = 0; i < 16; i++) {
+    const t = i / 16;
+    const wy = horizonY + 8 + t * (oceanH - 18);
+    const sway = Math.sin(time * 0.002 + i * 1.1) * (8 + t * 18);
+    const segW = 24 + t * 72;
+    ctx.fillStyle = `rgba(255, 241, 200, ${0.18 * (1 - t * 0.65)})`;
+    ctx.fillRect(moonX + sway - segW * 0.5, wy, segW, 2);
+  }
+  ctx.restore();
+
+  // Layered animated wave crests
+  const layers = [
+    { offset: 0.14, amp: 4, freq: 0.012, speed: 0.0009, color: 'rgba(84, 162, 204, 0.16)' },
+    { offset: 0.36, amp: 6, freq: 0.009, speed: 0.0012, color: 'rgba(62, 138, 184, 0.14)' },
+    { offset: 0.62, amp: 8, freq: 0.007, speed: 0.0015, color: 'rgba(42, 112, 158, 0.16)' },
+    { offset: 0.84, amp: 10, freq: 0.006, speed: 0.0018, color: 'rgba(26, 82, 124, 0.18)' },
+  ];
+
+  ctx.save();
+  for (const layer of layers) {
+    const baseY = horizonY + oceanH * layer.offset;
+    ctx.beginPath();
+    ctx.moveTo(0, height);
+    for (let x = 0; x <= width; x += 24) {
+      const y = baseY + Math.sin(x * layer.freq + time * layer.speed) * layer.amp;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(width, height);
+    ctx.closePath();
+    ctx.fillStyle = layer.color;
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawLighthouseScenery(ctx, width, height, time) {
+  const horizonY = height * 0.62;
+  const cliffBaseY = height;
+  const baseX = Math.max(120, width * 0.16);
+  const cliffTopY = horizonY - 12;
+
+  // Rocky coastal headland silhouette
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(0, cliffTopY + 34);
+  ctx.quadraticCurveTo(baseX * 0.45, cliffTopY - 18, baseX, cliffTopY);
+  ctx.quadraticCurveTo(baseX * 1.48, cliffTopY + 12, baseX * 1.95, horizonY + 46);
+  ctx.quadraticCurveTo(baseX * 2.25, horizonY + 95, baseX * 1.8, cliffBaseY);
+  ctx.lineTo(0, cliffBaseY);
+  ctx.closePath();
+  ctx.fillStyle = '#091321';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(110, 150, 190, 0.18)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Small keeper's cottage
+  const cotX = baseX - 58;
+  const cotY = cliffTopY + 2;
+  ctx.fillStyle = '#122036';
+  ctx.fillRect(cotX, cotY, 36, 22);
+  ctx.beginPath();
+  ctx.moveTo(cotX - 4, cotY);
+  ctx.lineTo(cotX + 18, cotY - 14);
+  ctx.lineTo(cotX + 40, cotY);
+  ctx.closePath();
+  ctx.fillStyle = '#1b2c47';
+  ctx.fill();
+  // Warm cottage window
+  ctx.fillStyle = '#f5c76b';
+  ctx.fillRect(cotX + 13, cotY + 7, 8, 9);
+
+  // Lighthouse tower
+  const towerBottomY = cliffTopY + 8;
+  const towerH = Math.min(185, height * 0.25);
+  const towerTopY = towerBottomY - towerH;
+  const bottomW = 36;
+  const topW = 20;
+
+  // Sweeping Fresnel light beam behind lantern glass
+  const lanternY = towerTopY - 12;
+  const beamSweep = Math.sin(time * 0.00055) * 0.14;
+  ctx.save();
+  ctx.translate(baseX, lanternY);
+  ctx.rotate(-0.08 + beamSweep);
+
+  // Right beam cone
+  const beamLen = Math.max(width * 0.85, 620);
+  const rightBeam = ctx.createLinearGradient(0, 0, beamLen, 0);
+  rightBeam.addColorStop(0, 'rgba(255, 240, 180, 0.34)');
+  rightBeam.addColorStop(0.35, 'rgba(255, 232, 160, 0.12)');
+  rightBeam.addColorStop(1, 'rgba(255, 232, 160, 0)');
+  ctx.fillStyle = rightBeam;
+  ctx.beginPath();
+  ctx.moveTo(0, -6);
+  ctx.lineTo(beamLen, -95);
+  ctx.lineTo(beamLen, 95);
+  ctx.lineTo(0, 6);
+  ctx.closePath();
+  ctx.fill();
+
+  // Left faint counter-beam
+  const leftBeam = ctx.createLinearGradient(0, 0, -beamLen * 0.45, 0);
+  leftBeam.addColorStop(0, 'rgba(255, 240, 180, 0.18)');
+  leftBeam.addColorStop(1, 'rgba(255, 232, 160, 0)');
+  ctx.fillStyle = leftBeam;
+  ctx.beginPath();
+  ctx.moveTo(0, -5);
+  ctx.lineTo(-beamLen * 0.45, -55);
+  ctx.lineTo(-beamLen * 0.45, 55);
+  ctx.lineTo(0, 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Tower body (classic white)
+  ctx.beginPath();
+  ctx.moveTo(baseX - bottomW * 0.5, towerBottomY);
+  ctx.lineTo(baseX - topW * 0.5, towerTopY);
+  ctx.lineTo(baseX + topW * 0.5, towerTopY);
+  ctx.lineTo(baseX + bottomW * 0.5, towerBottomY);
+  ctx.closePath();
+  ctx.fillStyle = '#d7e2f0';
+  ctx.fill();
+
+  // Red maritime stripes
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = '#b9444a';
+  const stripeH = towerH * 0.16;
+  ctx.fillRect(baseX - bottomW, towerTopY + towerH * 0.2, bottomW * 2, stripeH);
+  ctx.fillRect(baseX - bottomW, towerTopY + towerH * 0.56, bottomW * 2, stripeH);
+  ctx.restore();
+
+  // Subtle tower shading on right edge
+  ctx.beginPath();
+  ctx.moveTo(baseX + topW * 0.15, towerTopY);
+  ctx.lineTo(baseX + topW * 0.5, towerTopY);
+  ctx.lineTo(baseX + bottomW * 0.5, towerBottomY);
+  ctx.lineTo(baseX + bottomW * 0.15, towerBottomY);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(10, 22, 40, 0.28)';
+  ctx.fill();
+
+  // Gallery balcony
+  ctx.fillStyle = '#1d2d45';
+  ctx.fillRect(baseX - topW * 0.85, towerTopY - 4, topW * 1.7, 6);
+
+  // Lantern room glass
+  ctx.fillStyle = '#fff0b3';
+  ctx.fillRect(baseX - 8, towerTopY - 20, 16, 16);
+
+  // Lantern room glow
+  const glow = ctx.createRadialGradient(baseX, lanternY, 4, baseX, lanternY, 52);
+  glow.addColorStop(0, 'rgba(255, 240, 180, 0.65)');
+  glow.addColorStop(1, 'rgba(255, 240, 180, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(baseX, lanternY, 52, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Dome roof
+  ctx.beginPath();
+  ctx.arc(baseX, towerTopY - 20, 10, Math.PI, 0);
+  ctx.closePath();
+  ctx.fillStyle = '#b9444a';
+  ctx.fill();
+
+  // Lightning finial
+  ctx.beginPath();
+  ctx.moveTo(baseX, towerTopY - 30);
+  ctx.lineTo(baseX, towerTopY - 40);
+  ctx.strokeStyle = '#d7e2f0';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.restore();
 }
 
 function drawDraftingGrid(ctx, width, height) {
