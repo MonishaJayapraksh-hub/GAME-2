@@ -290,33 +290,88 @@ function drawDraftingGrid(ctx, width, height) {
   const step = CONFIG.unitScale;
   const minor = step / 4;
 
+  // Define structured measurement territory margin inside the viewport
+  const padX = Math.max(24, Math.floor((width % step) * 0.5) + step * 0.5);
+  const padY = Math.max(76, Math.floor((height % step) * 0.5) + step * 0.5);
+  const cols = Math.max(4, Math.floor((width - padX * 2) / step));
+  const rows = Math.max(3, Math.floor((height - padY * 2) / step));
+  const gridW = cols * step;
+  const gridH = rows * step;
+  const x0 = Math.floor((width - gridW) * 0.5);
+  const y0 = Math.floor((height - gridH) * 0.5);
+
+  ctx.save();
+
+  // Subtle translucent backdrop tint inside the measurement grid
+  ctx.fillStyle = 'rgba(8, 18, 34, 0.22)';
+  ctx.fillRect(x0, y0, gridW, gridH);
+
+  // Minor subdivision lines
+  ctx.beginPath();
+  ctx.strokeStyle = 'rgba(108, 166, 255, 0.09)';
   ctx.lineWidth = 1;
-
-  // Minor grid
-  ctx.beginPath();
-  ctx.strokeStyle = CONFIG.colors.gridMinor;
-  for (let x = 0; x <= width; x += minor) {
-    ctx.moveTo(x + 0.5, 0);
-    ctx.lineTo(x + 0.5, height);
+  for (let x = x0; x <= x0 + gridW; x += minor) {
+    ctx.moveTo(x + 0.5, y0);
+    ctx.lineTo(x + 0.5, y0 + gridH);
   }
-  for (let y = 0; y <= height; y += minor) {
-    ctx.moveTo(0, y + 0.5);
-    ctx.lineTo(width, y + 0.5);
+  for (let y = y0; y <= y0 + gridH; y += minor) {
+    ctx.moveTo(x0, y + 0.5);
+    ctx.lineTo(x0 + gridW, y + 0.5);
   }
   ctx.stroke();
 
-  // Major grid
+  // Clear major grid cell boundary lines
   ctx.beginPath();
-  ctx.strokeStyle = CONFIG.colors.gridMajor;
-  for (let x = 0; x <= width; x += step) {
-    ctx.moveTo(x + 0.5, 0);
-    ctx.lineTo(x + 0.5, height);
+  ctx.strokeStyle = 'rgba(120, 195, 255, 0.28)';
+  ctx.lineWidth = 1.2;
+  for (let c = 0; c <= cols; c++) {
+    const x = x0 + c * step + 0.5;
+    ctx.moveTo(x, y0);
+    ctx.lineTo(x, y0 + gridH);
   }
-  for (let y = 0; y <= height; y += step) {
-    ctx.moveTo(0, y + 0.5);
-    ctx.lineTo(width, y + 0.5);
+  for (let r = 0; r <= rows; r++) {
+    const y = y0 + r * step + 0.5;
+    ctx.moveTo(x0, y);
+    ctx.lineTo(x0 + gridW, y);
   }
   ctx.stroke();
+
+  // Major cell intersection crosshairs
+  ctx.beginPath();
+  ctx.strokeStyle = 'rgba(56, 217, 245, 0.42)';
+  ctx.lineWidth = 1;
+  for (let c = 0; c <= cols; c++) {
+    for (let r = 0; r <= rows; r++) {
+      const cx = x0 + c * step + 0.5;
+      const cy = y0 + r * step + 0.5;
+      ctx.moveTo(cx - 4, cy);
+      ctx.lineTo(cx + 4, cy);
+      ctx.moveTo(cx, cy - 4);
+      ctx.lineTo(cx, cy + 4);
+    }
+  }
+  ctx.stroke();
+
+  // Outer territory boundary frame
+  ctx.strokeStyle = 'rgba(56, 217, 245, 0.55)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x0 + 0.5, y0 + 0.5, gridW, gridH);
+
+  // Axis coordinate labels (A, B, C... across columns; 1, 2, 3... down rows)
+  ctx.font = '600 10px "JetBrains Mono", Consolas, monospace';
+  ctx.fillStyle = 'rgba(165, 210, 245, 0.72)';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let c = 0; c < cols; c++) {
+    const label = String.fromCharCode(65 + (c % 26));
+    ctx.fillText(label, x0 + (c + 0.5) * step, y0 - 10);
+  }
+  ctx.textAlign = 'right';
+  for (let r = 0; r < rows; r++) {
+    ctx.fillText(String(r + 1), x0 - 8, y0 + (r + 0.5) * step);
+  }
+
+  ctx.restore();
 }
 
 function drawFresnelAura(ctx, shape, planimeter, time) {
