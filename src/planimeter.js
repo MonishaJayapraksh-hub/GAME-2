@@ -34,6 +34,31 @@ export class FresnelPlanimeter {
     this.solveInverseKinematics();
   }
 
+  rescale(oldW, oldH, newW, newH, armLength) {
+    if (oldW > 0 && oldH > 0) {
+      const sx = newW / oldW;
+      const sy = newH / oldH;
+      this.pole.x *= sx;
+      this.pole.y *= sy;
+      this.tracer.x *= sx;
+      this.tracer.y *= sy;
+      this.startPoint.x *= sx;
+      this.startPoint.y *= sy;
+      for (const pt of this.trail) {
+        pt.x *= sx;
+        pt.y *= sy;
+      }
+      this.signedAreaPx *= sx * sy;
+    }
+
+    if (armLength) {
+      this.poleLength = armLength;
+      this.tracerLength = armLength;
+    }
+
+    this.solveInverseKinematics();
+  }
+
   resetTrace() {
     this.wheelAngle = 0;
     this.signedAreaPx = 0;

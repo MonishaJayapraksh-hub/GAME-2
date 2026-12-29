@@ -58,25 +58,39 @@ function updateHud() {
 }
 
 function resizeCanvas() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  state.width = window.innerWidth;
-  state.height = window.innerHeight;
+  const prevW = state.width;
+  const prevH = state.height;
 
-  canvas.width = Math.floor(state.width * dpr);
-  canvas.height = Math.floor(state.height * dpr);
+  const rect = canvas.getBoundingClientRect();
+  const width = Math.max(1, Math.floor(rect.width || window.innerWidth));
+  const height = Math.max(1, Math.floor(rect.height || window.innerHeight));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  state.width = width;
+  state.height = height;
+
+  canvas.width = Math.floor(width * dpr);
+  canvas.height = Math.floor(height * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  state.shapes = buildShapes(state.width, state.height);
+  // Keep planimeter arm lengths proportional to the viewport
+  const responsiveArm = Math.max(130, Math.min(260, Math.min(width, height) * 0.32));
+
+  state.shapes = buildShapes(width, height);
 
   if (!state.planimeter) {
     const start = currentShape().points[0];
     state.planimeter = new FresnelPlanimeter(
-      state.width * 0.22,
-      state.height * 0.56,
+      width * 0.22,
+      height * 0.56,
       start.x,
       start.y
     );
+    state.planimeter.poleLength = responsiveArm;
+    state.planimeter.tracerLength = responsiveArm;
     state.planimeter.resetTrace();
+  } else {
+    state.planimeter.rescale(prevW, prevH, width, height, responsiveArm);
   }
 
   updateHud();
