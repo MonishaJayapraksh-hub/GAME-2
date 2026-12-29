@@ -516,6 +516,16 @@ function drawPlanimeter(ctx, planimeter, hovered) {
   ctx.strokeRect(-prismR, -prismR, prismR * 2, prismR * 2);
   ctx.restore();
 
+  // Crisp assembly node labels
+  ctx.save();
+  ctx.font = '600 10px "JetBrains Mono", Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(200, 214, 238, 0.85)';
+  ctx.fillText('BEACON', pole.x, pole.y + 26);
+  ctx.fillStyle = 'rgba(240, 185, 91, 0.9)';
+  ctx.fillText('PRISM', elbow.x, elbow.y - 16);
+  ctx.restore();
+
   // Optical Fresnel tracer lens
   const lensR = hovered === 'tracer' ? 17 : 15;
   ctx.beginPath();
